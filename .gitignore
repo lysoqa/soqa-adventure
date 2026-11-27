@@ -1,0 +1,5 @@
+# Original-Bilder (groß), im Spiel werden die verkleinerten aus assets/ benutzt
+/*.png
+/Titelbild
+.claude/
+*.zip

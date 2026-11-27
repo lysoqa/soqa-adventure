@@ -1,0 +1,47 @@
+# Soqa Adventure – Hinweise für Claude
+
+Eigenständiger Online-Koop-Dungeon-Crawler (Ansicht von oben, Pixel-Art, Echtzeit). 1–4 Spieler wählen eine Klasse, ziehen vom **Lager** aus in zufällige Dungeon-Ebenen, sammeln Gold und verbessern im Lager ihre Ausrüstung.
+Der Nutzer vibecodet, spricht Deutsch und ist kein Profi. Kurz und verständlich erklären, Antworten auf Deutsch.
+**Hat nichts mit Soulgrind zu tun** (ausdrücklicher Nutzerwunsch): keinen Code, keine Mechaniken, keinen Stil von dort übernehmen und den Soulgrind-Ordner nicht anfassen. Soll aber später in den Soqa Launcher.
+
+## Starten
+- Testen im Browser: `node tools/server.js`, dann http://localhost:8765 (Doppelklick auf `index.html` geht auch, Online-Lobby braucht aber Internet).
+- Kein Build. `index.html` lädt `lib/peerjs.min.js` und `js/*.js` als klassische Scripts (gemeinsame globale Variablen, Reihenfolge beachten).
+
+## Vom Nutzer festgelegt
+- Klassen: Krieger, Paladin, Schütze, Magier, Heilpriester, Druide. **Immer männlich und weiblich** (Bilder in `assets/`, z. B. `krieger`/`kriegerin`).
+- Heilen können: Priester **viel**, Paladin und Druide **etwas**.
+- Bär- und Wolfsgestalt gehören dem Druiden (Druide: `druidenbaer`/`druidenwolf`, Druidin: `druidenbaerin`/`druidenwoelfin`). Tasten 1/2/3.
+- Multiplayer online mit Lobby-Code (PeerJS, öffentlicher PeerJS-Server). Mehr Spieler = mehr und stärkere Gegner (`difficulty()` in `data.js`).
+- Gold im Dungeon, im Lager: Schmied (Waffe/Rüstung verbessern, reparieren), Händlerin (Tränke, Gürtel, Heimkehrrolle), Lehrmeister (Talente), Heldenstatue (Klasse wechseln), Übungspuppen.
+
+## Technik
+- Welt in Weltpixeln, Kachel `T = 32`, Kamera zeigt `VIEW_H = 310` Weltpixel in der Höhe (`core.js`).
+- Heldenbilder sind die verkleinerten Originale (Skript-Maßstab 0.16, alle gleich, damit Größenverhältnisse stimmen). Alles andere (Gegner, Bosse, NPCs, Kacheln, Symbole) ist im Code gezeichnete Pixel-Art (`art.js`, `pixelSprite` mit dunklem Umriss).
+- Netz: Der **Host rechnet die Welt** (`sim.js`, `enemies.js`), schickt 20x/s einen Zustand (`packSnapshot`). Jeder Spieler bewegt seine **eigene Figur selbst** (`ME` in `main.js`) und schickt Position + Fähigkeiten. `tp`-Zähler: Host erhöht ihn beim Versetzen (neue Ebene), dann übernimmt der Spieler die Host-Position.
+- Solo = Host ohne Mitspieler (gleicher Code).
+- Hintergrund-Takt (Worker in `main.js`): Wenn die Bildschleife steht (Fenster minimiert), läuft die Logik weiter, damit Mitspieler nicht einfrieren.
+- Spielstand: `localStorage['soqa-adventure-save']` (Gold, Ausrüstung und Talente je Klasse, Tränke, Statistik).
+
+| Datei | Inhalt |
+|---|---|
+| `js/data.js` | **Alle Werte**: Klassen und Fähigkeiten, Preise, Haltbarkeit, Talente, Schwierigkeit, Gegner, Bosse, Gebiete, Spielstand |
+| `js/core.js` | Bildschirm, Eingabe, Mathe, Text, Toasts |
+| `js/sound.js` | Töne und Musik (im Code erzeugt) |
+| `js/art.js` | Bilder laden, Pixel-Art erzeugen, Kacheln, Fähigkeits-Symbole |
+| `js/world.js` | Dungeon-Erzeugung (`generateFloor`, gleicher Startwert = gleiche Karte bei allen), Lager (`buildCamp`), Kollision, Wegfindung |
+| `js/fx.js` | Partikel, Zahlen, Hiebe, Ringe, `applyEvent` (Ereignisse vom Host) |
+| `js/sim.js` | Host-Logik: Spieler, Fähigkeiten (`SKILLS`), Geschosse, Flächen, Beute, Ausgänge, Ablauf (Lager/Ebene/Laufende) |
+| `js/enemies.js` | Gegner-Verhalten (`AI`), Bosse (`BOSS_AI`), Befüllen der Ebenen |
+| `js/net.js` | PeerJS: Lobby erstellen/beitreten, Zustand packen/auspacken |
+| `js/render.js` | Welt zeichnen, Licht |
+| `js/hud.js` | Anzeige: Gruppe, Aktionsleiste, Karte, Bossleiste |
+| `js/ui.js` | HTML-Menüs: Titel, Hauptmenü, Klassenwahl, NPC-Fenster, Pause, Laufende |
+| `js/main.js` | eigene Figur, Spielschleife, `GAME_VERSION` steht in `data.js` |
+
+## Testen
+Im Browser-Pane mit `node tools/server.js`. Szenarien per JavaScript: `beginSolo(); startRun(); enterFloor(5)`, Mehrspieler mit zwei Tabs (Host: `pendingMode='host'`, Gast: `pendingMode='join'`). Nach Tests `localStorage.removeItem('soqa-adventure-save')`.
+Der Nutzer testet das Spielgefühl selbst. Balance-Werte immer in `data.js` bündeln und sagen, wo sie stehen.
+
+## Launcher
+Noch nicht im Soqa Launcher. Andere Launcher-Spiele bestehen aus `index.html` + `js/` und kommen als GitHub-Release (Zip) aus einem eigenen Repo. Für Soqa Adventure kämen `index.html`, `js/`, `lib/`, `assets/` ins Zip (nicht die großen Original-PNGs). Den Launcher-Code nur mit Erlaubnis des Nutzers anfassen.

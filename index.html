@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Soqa Adventure</title>
+<style>
+  :root {
+    --plum: #3b1630; --plum2: #4d1f3e; --plumDark: #22101d;
+    --gold: #f0b54a; --goldDark: #b5742a; --cream: #f8e3b8; --ink: #1c0d17;
+    --green: #8fc46a; --red: #e0564f; --blue: #6db3e8;
+  }
+  html, body { margin: 0; height: 100%; background: #0b0710; overflow: hidden; user-select: none; }
+  body { font-family: "Trebuchet MS", "Segoe UI", sans-serif; color: var(--cream); }
+  canvas#game { position: fixed; inset: 0; display: block; image-rendering: pixelated; }
+  .screen { position: fixed; inset: 0; display: none; }
+  .screen.on { display: flex; }
+
+  /* Titel */
+  #title { background: #000 url(assets/titel.jpg) center / cover no-repeat; align-items: flex-end; justify-content: center; }
+  #title .start { margin-bottom: 7vh; width: min(30vw, 420px); cursor: pointer; image-rendering: pixelated;
+    filter: drop-shadow(0 6px 0 rgba(0,0,0,.45)); animation: pulse 2.2s ease-in-out infinite; transition: transform .12s; }
+  #title .start:hover { transform: scale(1.06); filter: drop-shadow(0 0 14px rgba(255,200,90,.8)) drop-shadow(0 6px 0 rgba(0,0,0,.45)); }
+  @keyframes pulse { 0%,100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+  .ver { position: fixed; right: 12px; bottom: 8px; font-size: 13px; opacity: .7; text-shadow: 0 1px 0 #000; }
+
+  /* Paneele im Stil des Buttons */
+  .panel { background: linear-gradient(var(--plum2), var(--plum)); border: 4px solid var(--gold);
+    box-shadow: 0 0 0 4px var(--ink), inset 0 0 0 3px var(--goldDark), 0 14px 40px rgba(0,0,0,.6);
+    border-radius: 6px; padding: 22px 26px; }
+  .backdrop { background: rgba(10,5,12,.55) url(assets/titel.jpg) center / cover; background-blend-mode: multiply; align-items: center; justify-content: center; }
+  h1, h2, h3 { margin: 0 0 12px; color: var(--gold); text-shadow: 0 3px 0 var(--ink); letter-spacing: .5px; }
+  h1 { font-size: 34px; } h2 { font-size: 26px; } h3 { font-size: 19px; }
+  .btn { display: inline-block; background: linear-gradient(#5a2448, #3b1630); color: var(--cream); border: 3px solid var(--gold);
+    box-shadow: 0 0 0 3px var(--ink), 0 4px 0 3px var(--ink); border-radius: 4px; font: bold 18px "Trebuchet MS", sans-serif;
+    padding: 9px 18px; cursor: pointer; margin: 6px 0; text-shadow: 0 2px 0 var(--ink); transition: transform .08s, filter .08s; }
+  .btn:hover { filter: brightness(1.25); transform: translateY(-2px); }
+  .btn:active { transform: translateY(1px); }
+  .btn.small { font-size: 15px; padding: 6px 12px; }
+  .btn.wide { display: block; width: 100%; box-sizing: border-box; }
+  .btn:disabled, .btn.off { filter: grayscale(.8) brightness(.7); cursor: default; transform: none; }
+  input.txt { background: var(--plumDark); border: 3px solid var(--goldDark); color: var(--cream); font: bold 18px "Trebuchet MS";
+    padding: 8px 10px; border-radius: 4px; outline: none; box-sizing: border-box; width: 100%; }
+  input.txt:focus { border-color: var(--gold); }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .muted { opacity: .75; font-size: 14px; }
+  .gold { color: var(--gold); font-weight: bold; }
+  .err { color: #ff8a80; min-height: 20px; font-size: 15px; margin-top: 6px; }
+
+  /* Hauptmenü */
+  #menu .panel { width: 380px; }
+
+  /* Klassenwahl */
+  #classes h1 { margin-bottom: 4px; }
+  #classes { flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  #classes .wrap { display: flex; gap: 18px; align-items: stretch; }
+  #classGrid { display: grid; grid-template-columns: repeat(3, 150px); gap: 12px; align-content: center; }
+  .ccard { background: var(--plumDark); border: 3px solid var(--goldDark); border-radius: 5px; box-shadow: 0 0 0 3px var(--ink);
+    height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; cursor: pointer; position: relative;
+    transition: transform .1s, border-color .1s; overflow: hidden; }
+  .ccard img { height: 112px; image-rendering: auto; margin-bottom: 4px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.4)); }
+  .ccard span { font-weight: bold; padding: 4px 0 8px; text-shadow: 0 2px 0 var(--ink); }
+  .ccard:hover { transform: translateY(-3px); border-color: var(--gold); }
+  .ccard.sel { border-color: var(--gold); background: linear-gradient(#5a2448, #2b1123); box-shadow: 0 0 0 3px var(--ink), 0 0 22px rgba(240,181,74,.5); }
+  .ccard .tag { position: absolute; top: 6px; right: 6px; font-size: 12px; }
+  #classInfo { width: 380px; display: flex; flex-direction: column; max-height: 82vh; box-sizing: border-box; }
+  #classInfo .hero { height: min(190px, 22vh); flex-shrink: 0; display: flex; align-items: flex-end; justify-content: center; gap: 6px; }
+  #classInfo .hero img { max-height: 100%; filter: drop-shadow(0 6px 0 rgba(0,0,0,.45)); }
+  #classInfo .hero img.form { max-height: 62%; opacity: .95; }
+  .gsel { display: flex; gap: 8px; margin: 10px 0; }
+  .gsel .btn { flex: 1; text-align: center; }
+  .gsel .btn.on { background: linear-gradient(#a8742c, #6e4517); }
+  .skills { font-size: 13px; line-height: 1.4; flex: 1; overflow-y: auto; min-height: 60px; padding-right: 4px; }
+  .skills b { color: var(--gold); }
+  .bars { font-size: 13px; margin: 6px 0 10px; }
+  .bars .b { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .bars .b i { display: inline-block; height: 9px; background: var(--gold); border: 2px solid var(--ink); }
+  .bars .b label { width: 86px; }
+
+  /* Fenster (Händler usw.) */
+  #dialog { align-items: center; justify-content: center; background: rgba(8,4,10,.55); }
+  #dialog .panel { width: 520px; max-height: 80vh; overflow: auto; }
+  .npcHead { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+  .npcHead canvas { width: 72px; height: 72px; image-rendering: pixelated; }
+  .npcHead p { margin: 0; font-style: italic; opacity: .9; }
+  .item { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,.25); border: 2px solid rgba(240,181,74,.35);
+    border-radius: 4px; padding: 8px 10px; margin: 7px 0; }
+  .item .t { flex: 1; }
+  .item .t b { color: var(--gold); }
+  .item .t div { font-size: 13px; opacity: .85; }
+  .item .btn { margin: 0; min-width: 110px; text-align: center; }
+  .dur { display: inline-block; width: 90px; height: 8px; border: 2px solid var(--ink); background: #2a1520; vertical-align: middle; margin-left: 6px; }
+  .dur i { display: block; height: 100%; }
+
+  /* Pause, Ende */
+  #pause, #runEnd { align-items: center; justify-content: center; background: rgba(8,4,10,.6); }
+  #pause .panel, #runEnd .panel { width: 360px; text-align: center; }
+  #help { font-size: 14px; line-height: 1.6; text-align: left; }
+  #help kbd { background: var(--plumDark); border: 2px solid var(--goldDark); border-radius: 3px; padding: 0 5px; font: bold 13px "Trebuchet MS"; }
+
+  #toasts { position: fixed; top: 90px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  .toast { background: rgba(34,16,29,.92); border: 2px solid var(--gold); padding: 6px 14px; border-radius: 4px; font-weight: bold;
+    text-shadow: 0 2px 0 var(--ink); animation: tin .25s ease-out; }
+  @keyframes tin { from { opacity: 0; transform: translateY(-8px); } }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b0710; font-size: 20px; color: var(--gold); }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="loading">Lade Soqa Adventure …</div>
+
+<div id="title" class="screen">
+  <img class="start" src="assets/spiel-starten.png" alt="Spiel starten" id="btnStart">
+  <div class="ver" id="verLabel"></div>
+</div>
+
+<div id="menu" class="screen backdrop">
+  <div class="panel">
+    <h2>Abenteurer</h2>
+    <div class="muted">Dein Name</div>
+    <input class="txt" id="inName" maxlength="14" spellcheck="false">
+    <div style="height:12px"></div>
+    <button class="btn wide" id="btnSolo">Allein losziehen</button>
+    <button class="btn wide" id="btnHost">Lobby erstellen</button>
+    <div class="row" style="margin-top:6px">
+      <input class="txt" id="inCode" maxlength="5" placeholder="CODE" style="text-transform:uppercase; letter-spacing:4px; text-align:center">
+      <button class="btn" id="btnJoin" style="white-space:nowrap">Beitreten</button>
+    </div>
+    <div class="err" id="menuErr"></div>
+    <button class="btn wide small" id="btnHelp">Steuerung</button>
+    <div id="menuHelp" style="display:none"></div>
+    <div class="muted" id="menuStats" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<div id="classes" class="screen backdrop">
+  <h1 id="classTitle">Wähle deine Klasse</h1>
+  <div class="wrap">
+    <div id="classGrid"></div>
+    <div id="classInfo" class="panel">
+      <div class="hero" id="ciHero"></div>
+      <h2 id="ciName" style="margin:8px 0 2px"></h2>
+      <div class="muted" id="ciRole"></div>
+      <div class="gsel"><button class="btn small" id="gM">Männlich</button><button class="btn small" id="gF">Weiblich</button></div>
+      <div class="bars" id="ciBars"></div>
+      <div class="skills" id="ciSkills"></div>
+      <button class="btn wide" id="btnPick" style="margin-top:12px">Los geht's</button>
+    </div>
+  </div>
+</div>
+
+<div id="dialog" class="screen"><div class="panel" id="dlgBody"></div></div>
+
+<div id="pause" class="screen">
+  <div class="panel">
+    <h2>Pause</h2>
+    <div class="muted" id="pauseInfo" style="margin-bottom:10px"></div>
+    <button class="btn wide" id="btnResume">Weiter</button>
+    <button class="btn wide" id="btnPauseHelp">Steuerung</button>
+    <div id="help" style="display:none"></div>
+    <button class="btn wide" id="btnMute">Ton: an</button>
+    <button class="btn wide" id="btnLeave">Zum Hauptmenü</button>
+  </div>
+</div>
+
+<div id="runEnd" class="screen"><div class="panel" id="runEndBody"></div></div>
+<div id="toasts"></div>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/world.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/net.js"></script>
+<script src="js/render.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
