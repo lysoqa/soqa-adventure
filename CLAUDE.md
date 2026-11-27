@@ -22,7 +22,9 @@ Der Nutzer vibecodet, spricht Deutsch und ist kein Profi. Kurz und verständlich
 - **Kampf-Animationen** (ab 0.3.0): `assets/kampf/<name>.png` (8 Bilder, Zeiten und Treffer-Bild in `js/kampfdata.js`, erzeugt mit `tools/prep-kampf.ps1` aus Kampf.png 1280x160 + Animationen.json). Helden: startet, wenn die Angriffszeit (`atkT`) hochspringt. Gegner: Host zählt `atkSeq` hoch (`atkStart` in `enemies.js`, wird mitgeschickt), Abspieltempo so, dass das Treffer-Bild mit dem echten Treffer zusammenfällt.
 - **Gegner als Einzelbild** (`img` in `ENEMIES`, `assets/gegner/`, mit `tools/prep-images.ps1` zugeschnitten): Zombie, Hornskarabäus, Laternengeist, Pilzfechter, Schneegreif. Bewegung durch Wippen im Code.
 - **Lager = Waldlager-Bild** (`assets/lager/waldlager.jpg`, vom Nutzer): 1024x576 Weltpixel, Kollision über Rechtecke in Bild-Pixeln (`CAMP_SOLIDS` in `world.js`). Eldric, Zelt, Eiche, Tanne, Beerenbusch sind Bilder aus `assets/lager/`. Die Puppen sind im Bild, die Übungspuppen-Gegner werden dort unsichtbar gezeichnet.
-- Noch im Code gezeichnet: Schleim, Pilzling, Kultist, Bosse, Schmied, Händlerin, Esse/Amboss, Statue, Dungeon-Kacheln, Symbole (`art.js`, `pixelSprite`).
+- Borin und Mira (ab 0.3.1) sind Bilder aus `assets/lager/` wie Eldric.
+- Noch im Code gezeichnet: Schleim, Pilzling, Kultist, Bosse, Esse/Amboss, Statue, Dungeon-Kacheln, Symbole (`art.js`, `pixelSprite`).
+- Neue oder reparierte Animations-Blätter: über die alten Quellblätter legen und `prep-anim.ps1` / `prep-kampf.ps1` für alle neu laufen lassen (Kampf braucht `Animationen.json` im Quellordner).
 - Netz: Der **Host rechnet die Welt** (`sim.js`, `enemies.js`), schickt 20x/s einen Zustand (`packSnapshot`). Jeder Spieler bewegt seine **eigene Figur selbst** (`ME` in `main.js`) und schickt Position + Fähigkeiten. `tp`-Zähler: Host erhöht ihn beim Versetzen (neue Ebene), dann übernimmt der Spieler die Host-Position.
 - Solo = Host ohne Mitspieler (gleicher Code).
 - Hintergrund-Takt (Worker in `main.js`): Wenn die Bildschleife steht (Fenster minimiert), läuft die Logik weiter, damit Mitspieler nicht einfrieren.

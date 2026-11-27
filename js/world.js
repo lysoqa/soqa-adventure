@@ -236,11 +236,11 @@ function buildCamp() {
   npc('lehrmeister', 'Lehrmeister Eldric', 1330, 575, { img: 'eldric', h: 50 });
   // Händlerin mit Zelt (Zelt-Bild), auf der Wiese rechts der Mitte
   obj('zelt', 1110, 560, 78); solid(1040, 470, 1180, 560);
-  npc('haendlerin', 'Händlerin Mira', 1050, 610, { spr: 'haendlerin' });
+  npc('haendlerin', 'Händlerin Mira', 1050, 610, { img: 'mira', h: 48 });
   // Schmied mit Esse und Amboss links unten
   map.objects.push({ spr: 'esse', x: 560 * k, y: 700 * k }, { spr: 'amboss', x: 650 * k, y: 715 * k });
   solid(520, 650, 600, 700); solid(625, 690, 680, 715);
-  npc('schmied', 'Schmied Borin', 610, 770, { spr: 'schmied' });
+  npc('schmied', 'Schmied Borin', 610, 770, { img: 'borin', h: 46 });
   // Heldenstatue rechts vom Weg
   map.objects.push({ spr: 'statue', x: 1010 * k, y: 330 * k }); solid(975, 300, 1045, 330);
   npc('statue', 'Heldenstatue', 1010, 360, {});

@@ -1,7 +1,7 @@
 // ALLE Werte des Spiels stehen hier (Balance hier anpassen)
 'use strict';
 
-const GAME_VERSION = '0.3.0';
+const GAME_VERSION = '0.3.1';
 const T = 32;                 // Größe einer Bodenkachel in Weltpixeln
 const MAX_PLAYERS = 4;
 const BOSS_EVERY = 5;         // jede 5. Ebene ist eine Bossebene

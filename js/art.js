@@ -11,7 +11,7 @@ function loadImages(done) {
     'paladin', 'paladinin', 'druide', 'druidin', 'druidenbaer', 'druidenbaerin', 'druidenwolf', 'druidenwoelfin'];
   const animNames = typeof ANIM_META !== 'undefined' ? Object.keys(ANIM_META) : [];
   const staticNames = [...new Set(Object.values(ENEMIES).filter(d => d.img).map(d => d.img))];
-  const lagerNames = ['waldlager.jpg', 'eldric.png', 'zelt.png', 'eiche.png', 'tanne.png', 'beerenbusch.png'];
+  const lagerNames = ['waldlager.jpg', 'eldric.png', 'zelt.png', 'eiche.png', 'tanne.png', 'beerenbusch.png', 'borin.png', 'mira.png'];
   const kampfNames = typeof KAMPF_META !== 'undefined' ? Object.keys(KAMPF_META) : [];
   let left = names.length + animNames.length + staticNames.length + lagerNames.length + kampfNames.length;
   names.forEach(n => {
