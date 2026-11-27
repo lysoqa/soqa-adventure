@@ -43,5 +43,8 @@ Der Nutzer vibecodet, spricht Deutsch und ist kein Profi. Kurz und verständlich
 Im Browser-Pane mit `node tools/server.js`. Szenarien per JavaScript: `beginSolo(); startRun(); enterFloor(5)`, Mehrspieler mit zwei Tabs (Host: `pendingMode='host'`, Gast: `pendingMode='join'`). Nach Tests `localStorage.removeItem('soqa-adventure-save')`.
 Der Nutzer testet das Spielgefühl selbst. Balance-Werte immer in `data.js` bündeln und sagen, wo sie stehen.
 
-## Launcher
-Noch nicht im Soqa Launcher. Andere Launcher-Spiele bestehen aus `index.html` + `js/` und kommen als GitHub-Release (Zip) aus einem eigenen Repo. Für Soqa Adventure kämen `index.html`, `js/`, `lib/`, `assets/` ins Zip (nicht die großen Original-PNGs). Den Launcher-Code nur mit Erlaubnis des Nutzers anfassen.
+## Releases (Soqa Launcher)
+Repo `lysoqa/soqa-adventure` (öffentlich). Seit Soqa Launcher 0.8.0 im Regal; der Launcher holt das Spiel aus dem neuesten Release (Launcher-Eintrag in `Projekte/Soulgrind/src/games.default.json`, dort liegt nur der Launcher-Code).
+1. `GAME_VERSION` in `js/data.js` erhöhen (Host und Gäste brauchen dieselbe Version), committen, pushen. Commits mit `339582153+lysoqa@users.noreply.github.com`, nie mit privater E-Mail.
+2. Zip: `C:WindowsSystem32	ar.exe -a -cf SoqaAdventure-<version>.zip index.html js lib assets`
+3. `gh release create v<version> SoqaAdventure-<version>.zip --title "Soqa Adventure <version>" --notes-file notes-<version>.md`. Patch Notes auf Deutsch, für Spieler.
