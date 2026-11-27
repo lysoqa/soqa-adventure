@@ -33,9 +33,11 @@ function render() {
   ctx.setTransform(Z, 0, 0, Z, tx, ty);
   const vx0 = camX - VW / 2 - 4, vy0 = camY - VH / 2 - 4, vw = VW + 8, vh = VH + 8;
   // Boden
-  const sx = clamp(Math.floor(vx0), 0, map.canvas.width), sy = clamp(Math.floor(vy0), 0, map.canvas.height);
-  const sw = clamp(Math.ceil(vw), 0, map.canvas.width - sx), shh = clamp(Math.ceil(vh), 0, map.canvas.height - sy);
-  if (sw > 0 && shh > 0) ctx.drawImage(map.canvas, sx, sy, sw, shh, sx, sy, sw, shh);
+  const MW = map.W * T, MH = map.H * T;
+  const sx = clamp(Math.floor(vx0), 0, MW), sy = clamp(Math.floor(vy0), 0, MH);
+  const sw = clamp(Math.ceil(vw), 0, MW - sx), shh = clamp(Math.ceil(vh), 0, MH - sy);
+  if (map.bg) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(map.bg, 0, 0, map.W * T, map.H * T); ctx.imageSmoothingEnabled = false; }
+  else if (sw > 0 && shh > 0) ctx.drawImage(map.canvas, sx, sy, sw, shh, sx, sy, sw, shh);
   LABELS.length = 0;
   const now = performance.now() / 1000;
 
@@ -46,10 +48,10 @@ function render() {
   // Alles mit Tiefe sammeln und nach y sortieren
   const list = [];
   const inView = (x, y, m = 80) => x > vx0 - m && x < vx0 + vw + m && y > vy0 - m && y < vy0 + vh + m * 1.5;
-  if (map.objects) for (const o of map.objects) if (inView(o.x, o.y, 100)) list.push({ y: o.low ? o.y - 20 : o.y, f: () => { const s = sprOf(o); if (s) ctx.drawImage(s, Math.round(o.x - s.width / 2), Math.round(o.y - s.height + 2)); } });
+  if (map.objects) for (const o of map.objects) if (inView(o.x, o.y, 160)) list.push({ y: o.low ? o.y - 20 : o.y, f: () => { if (o.img) { drawLagerImg(o.img, o.x, o.y, o.h); return; } const s = sprOf(o); if (s) ctx.drawImage(s, Math.round(o.x - s.width / 2), Math.round(o.y - s.height + 2)); } });
   if (map.decor) for (const d of map.decor) if (!d.flat && inView(d.x, d.y)) list.push({ y: d.y, f: () => { const s = SPR[d.kind]; if (s) ctx.drawImage(s, Math.round(d.x - s.width / 2), Math.round(d.y - s.height + 2)); } });
-  if (map.npcs) for (const n of map.npcs) if (n.spr && inView(n.x, n.y)) list.push({ y: n.y, f: () => drawNpc(n, now) });
-  for (const t of map.torches) if (!t.big && inView(t.x, t.y)) list.push({ y: t.y - 30, f: () => drawTorch(t, now) });
+  if (map.npcs) for (const n of map.npcs) if ((n.spr || n.img) && inView(n.x, n.y)) list.push({ y: n.y, f: () => drawNpc(n, now) });
+  for (const t of map.torches) if (!t.big && !t.lantern && inView(t.x, t.y)) list.push({ y: t.y - 30, f: () => drawTorch(t, now) });
   if (map.fire) list.push({ y: map.fire.y + 2, f: () => drawFire(map.fire, now) });
   for (const d of G.drops) if (inView(d.x, d.y)) list.push({ y: d.y, f: () => drawDrop(d, now) });
   for (const e of G.enemies) { const x = e.rx ?? e.x, y = e.ry ?? e.y; if (inView(x, y, 120)) list.push({ y, f: () => drawEnemy(e, x, y, now) }); }
@@ -114,12 +116,22 @@ function drawHero(P, x, y, now) {
   else if (moving) { bob = Math.abs(Math.sin(t * 11)) * 2.2; lean = Math.sin(t * 11) * 0.05; }
   else sq = 1 + Math.sin(now * 2.4) * 0.012;
   let lx = 0, ly = 0;
-  if (atkT > 0) { const k = Math.sin((atkT / 0.22) * Math.PI); lx = Math.cos(atkA) * k * 5; ly = Math.sin(atkA) * k * 3; lean += face * k * 0.08; }
+  if (atkT > 0 && !KAMPF[name]) { const k = Math.sin((atkT / 0.22) * Math.PI); lx = Math.cos(atkA) * k * 5; ly = Math.sin(atkA) * k * 3; lean += face * k * 0.08; }
   ctx.save();
   ctx.translate(Math.round(x + lx), Math.round(y + ly - bob - z));
   ctx.rotate(lean);
   ctx.scale(face, sq);
-  if (A) {
+  const K = KAMPF[name];
+  // Angriff erkannt (Angriffs-Zeit springt hoch) -> Kampfanimation starten
+  if (atkT > (P._pa || 0) + 0.05) P._as = now;
+  P._pa = atkT;
+  const kf = K && P._as !== undefined ? kampfFrameAt(K, (now - P._as) * 1000 * 1.5) : -1;
+  if (kf >= 0) {
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    drawKampfFrame(ctx, K, kf, h * 0.97);
+    if (P.hurtT > 0) { ctx.globalAlpha = 0.7; drawKampfFrame(ctx, K, kf, h * 0.97, 'flash'); ctx.globalAlpha = 1; }
+    ctx.imageSmoothingEnabled = false;
+  } else if (A) {
     // gleiche Größe wie das Originalbild, Bilder pro Sekunde: Laufen 12, Stehen 7
     const fr = moving ? Math.floor(t * 12) : Math.floor(now * 7 + (P.id.length * 3));
     const row = moving ? 'walk' : 'idle';
@@ -154,6 +166,11 @@ function drawAnimEnemy(e, x, y, now, A) {
   const fly = D.fly ? 8 + Math.sin(e.anim * 4) * 3 : 0;
   shadow(x, y, Math.min(w, h) * 0.38, 0.4);
   if (e.elite) { ctx.fillStyle = 'rgba(240,181,74,0.25)'; ctx.beginPath(); ctx.ellipse(x, y, w * 0.5, w * 0.18, 0, 0, 7); ctx.fill(); }
+  // Kampfanimation: so schnell, dass das Treffer-Bild genau beim echten Treffer kommt
+  const K = KAMPF[D.anim || D.img];
+  if (e._aseq === undefined) e._aseq = e.atkSeq || 0;
+  else if ((e.atkSeq || 0) !== e._aseq) { e._aseq = e.atkSeq || 0; e._as = now; e._ar = K && e.atkW > 0 ? K.pre / 1000 / e.atkW : 1.6; }
+  const kf = K && e._as !== undefined ? kampfFrameAt(K, (now - e._as) * 1000 * e._ar) : -1;
   let row = WALK_STATES.includes(e.state) ? 'walk' : 'idle', fr;
   if (e._ls !== e.state) { e._ls = e.state; e._st = now; }
   if (e.state === 'windup' && A.rows.includes('shoot')) { row = 'shoot'; fr = Math.min(4, Math.floor((now - e._st) / (D.windup || 0.5) * 5)); }
@@ -163,20 +180,27 @@ function drawAnimEnemy(e, x, y, now, A) {
   if (e.state === 'sleep') sc = 0.97 + Math.sin(now * 1.5) * 0.02;
   ctx.save();
   ctx.translate(Math.round(x + shake), Math.round(y - fly));
+  if (A.static && kf < 0) {
+    // Einzelbild: beim Laufen hüpfen und kippeln, im Stehen atmen
+    if (row === 'walk') { const p = e.anim * 9 + e.id; ctx.translate(0, -Math.abs(Math.sin(p)) * 3); ctx.rotate(Math.sin(p) * 0.07); }
+    else sc *= 1 + Math.sin(e.anim * 3 + e.id) * 0.03;
+  }
   ctx.scale(e.face * (D.look || 1), sc);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   if (e.slow) ctx.filter = 'hue-rotate(160deg) saturate(0.7) brightness(1.2)';
-  drawAnimFrame(ctx, A, row, fr, h);
+  const draw = v => kf >= 0 ? drawKampfFrame(ctx, K, kf, h, v) : drawAnimFrame(ctx, A, row, fr, h, v);
+  draw();
   ctx.filter = 'none';
-  if (e.flash > 0) { ctx.globalAlpha = 0.85; drawAnimFrame(ctx, A, row, fr, h, 'flash'); }
-  else if ((e.state === 'windup' || e.state === 'fuse') && Math.floor(now * 12) % 2) { ctx.globalAlpha = 0.45; drawAnimFrame(ctx, A, row, fr, h, 'red'); }
+  if (e.flash > 0) { ctx.globalAlpha = 0.85; draw('flash'); }
+  else if ((e.state === 'windup' || e.state === 'fuse') && Math.floor(now * 12) % 2) { ctx.globalAlpha = 0.45; draw('red'); }
   ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
   ctx.restore();
   return { h, fly };
 }
 function drawEnemy(e, x, y, now) {
   const D0 = e.def || ENEMIES[e.type];
-  const A0 = D0 && D0.anim && ANIM[D0.anim];
+  if (e.type === 'puppe' && G.map && G.map.bg) return;   // Puppen sind im Waldlager-Bild schon zu sehen
+  const A0 = D0 && (D0.anim || D0.img) && ANIM[D0.anim || D0.img];
   if (A0) { const r = drawAnimEnemy(e, x, y, now, A0); enemyExtras(e, x, y, now, r.h, r.fly); return; }
   const fr = enemyFrames(e);
   let spr;
@@ -229,7 +253,28 @@ const redCache = new Map();
 function redCopy(spr) { if (!redCache.has(spr)) redCache.set(spr, tintCopy(spr, '#ff4a3a')); return redCache.get(spr); }
 
 // ---------------- NPCs, Lager ----------------
+function drawLagerImg(name, x, y, h) {
+  const im = IMG_LAGER[name]; if (!im) return;
+  const w = im.width * h / im.height;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, x - w / 2, y - h, w, h);
+  ctx.imageSmoothingEnabled = false;
+}
 function drawNpc(n, now) {
+  if (n.img) {
+    const im = IMG_LAGER[n.img]; if (!im) return;
+    shadow(n.x, n.y, 13);
+    const b = Math.sin(now * 2 + n.x) * 0.012, face = ME.x < n.x ? -1 : 1, w = im.width * n.h / im.height;
+    ctx.save(); ctx.translate(Math.round(n.x), Math.round(n.y)); ctx.scale(face, 1 + b);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    const K = KAMPF[n.img], kf = K ? kampfFrameAt(K, ((now + 2) % 6) * 1000) : -1;
+    if (kf >= 0) drawKampfFrame(ctx, K, kf, n.h * 0.92); else ctx.drawImage(im, -w / 2, -n.h, w, n.h);
+    ctx.imageSmoothingEnabled = false; ctx.restore();
+    const near = dist(ME.x, ME.y, n.x, n.y) < 52;
+    LABELS.push({ x: n.x, y: n.y - n.h - 6, t: n.name, c: near ? '#f0b54a' : '#f8e3b8', s: 11 });
+    if (near) LABELS.push({ x: n.x, y: n.y - n.h - 20, t: '[E] Sprechen', c: '#ffffff', s: 12 });
+    return;
+  }
   const s = SPR[n.spr]; if (!s) return;
   shadow(n.x, n.y, 12);
   const b = Math.sin(now * 2 + n.x) * 0.6;
@@ -381,6 +426,8 @@ function drawExits(now) {
     if (ex.kind === 'stairs' && !G.map.boss) {
       ctx.strokeStyle = col[0]; ctx.globalAlpha = 0.4 + Math.sin(now * 3) * 0.2; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(ex.x, ex.y, ex.r, ex.r * 0.62, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    } else if (ex.kind === 'dungeon' && G.map.bg) {
+      if (Math.random() < 0.5) FX.sparkle(G.map.portalGlow.x + rand(-30, 30), G.map.portalGlow.y + rand(-10, 40), pick(['#c8a0ff', '#9fdcff', '#ffffff']), 1, 8);
     } else {
       // wirbelndes Portal
       const px = ex.x, py = ex.y - (ex.kind === 'dungeon' ? 26 : 22);
@@ -419,7 +466,7 @@ function drawLighting(camX, camY, tx, ty, now) {
   if (map.kind === 'camp') {
     // Abendstimmung im Lager
     const gr = g.createLinearGradient(0, 0, 0, lh);
-    gr.addColorStop(0, 'rgba(60,20,70,0.28)'); gr.addColorStop(1, 'rgba(25,10,40,0.38)');
+    gr.addColorStop(0, 'rgba(60,20,70,0.08)'); gr.addColorStop(1, 'rgba(25,10,40,0.16)');
     g.fillStyle = gr; g.fillRect(0, 0, lw, lh);
   } else {
     g.fillStyle = map.boss ? 'rgba(6,3,10,0.80)' : 'rgba(6,3,10,0.90)'; g.fillRect(0, 0, lw, lh);

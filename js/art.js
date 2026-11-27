@@ -10,7 +10,10 @@ function loadImages(done) {
   const names = ['krieger', 'kriegerin', 'schuetze', 'schuetzin', 'magier', 'magierin', 'heilpriester', 'heilpriesterin',
     'paladin', 'paladinin', 'druide', 'druidin', 'druidenbaer', 'druidenbaerin', 'druidenwolf', 'druidenwoelfin'];
   const animNames = typeof ANIM_META !== 'undefined' ? Object.keys(ANIM_META) : [];
-  let left = names.length + animNames.length;
+  const staticNames = [...new Set(Object.values(ENEMIES).filter(d => d.img).map(d => d.img))];
+  const lagerNames = ['waldlager.jpg', 'eldric.png', 'zelt.png', 'eiche.png', 'tanne.png', 'beerenbusch.png'];
+  const kampfNames = typeof KAMPF_META !== 'undefined' ? Object.keys(KAMPF_META) : [];
+  let left = names.length + animNames.length + staticNames.length + lagerNames.length + kampfNames.length;
   names.forEach(n => {
     const im = new Image();
     im.onload = () => {
@@ -32,8 +35,39 @@ function loadImages(done) {
     im.onerror = () => { console.warn('Animation fehlt', n); if (--left === 0) done(); };
     im.src = 'assets/anim/' + n + '.png';
   });
+  // Gegner als Einzelbild: wie ein Animations-Blatt mit nur einem Bild
+  staticNames.forEach(n => {
+    const im = new Image();
+    im.onload = () => { ANIM[n] = { img: im, flash: tintCopy(im, '#ffffff'), red: tintCopy(im, '#ff4a3a'), w: im.width, h: im.height, frames: 1, rows: ['idle'], static: true }; if (--left === 0) done(); };
+    im.onerror = () => { console.warn('Gegnerbild fehlt', n); if (--left === 0) done(); };
+    im.src = 'assets/gegner/' + n + '.png';
+  });
+  // Kampf-Animationen (8 Bilder, eigene Zeiten, Ankerpunkt an den Füßen)
+  kampfNames.forEach(n => {
+    const im = new Image();
+    im.onload = () => { KAMPF[n] = Object.assign({ img: im, flash: tintCopy(im, '#ffffff'), red: tintCopy(im, '#ff4a3a') }, KAMPF_META[n]); KAMPF[n].total = KAMPF[n].durs.reduce((a, b) => a + b, 0); KAMPF[n].pre = KAMPF[n].durs.slice(0, KAMPF[n].action).reduce((a, b) => a + b, 0); if (--left === 0) done(); };
+    im.onerror = () => { console.warn('Kampfanimation fehlt', n); if (--left === 0) done(); };
+    im.src = 'assets/kampf/' + n + '.png';
+  });
+  // Lager-Bilder (Waldlager-Karte, Eldric, Zelt, Bäume)
+  lagerNames.forEach(f => {
+    const im = new Image(), n = f.split('.')[0];
+    im.onload = () => { IMG_LAGER[n] = im; if (--left === 0) done(); };
+    im.onerror = () => { console.warn('Lagerbild fehlt', f); if (--left === 0) done(); };
+    im.src = 'assets/lager/' + f;
+  });
 }
 const ANIM = {};
+const IMG_LAGER = {};
+const KAMPF = {};
+// Welches Kampf-Bild ist nach ms Millisekunden dran? -1 = Animation vorbei
+function kampfFrameAt(K, ms) { let t = 0; for (let i = 0; i < K.frames; i++) { t += K.durs[i]; if (ms < t) return i; } return -1; }
+// Kampf-Bild zeichnen: Füße bei 0,0, Körper so hoch wie bodyH
+function drawKampfFrame(g, K, f, bodyH, variant) {
+  const s = bodyH / K.bodyH;
+  const src = variant === 'flash' ? K.flash : variant === 'red' ? K.red : K.img;
+  g.drawImage(src, f * K.w, 0, K.w, K.h, -K.ax * s, -K.ay * s, K.w * s, K.h * s);
+}
 // Ein Bild aus einem Animations-Blatt zeichnen (Füße unten in der Mitte bei 0,0)
 function drawAnimFrame(g, A, row, frame, h, variant) {
   let r = A.rows.indexOf(row); if (r < 0) r = 0;

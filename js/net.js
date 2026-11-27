@@ -157,7 +157,7 @@ function packSnapshot(events) {
     pl: playersList().map(P => ({ id: P.id, n: P.name, c: P.cls, g: P.gender, f: P.form, x: r1(P.x), y: r1(P.y), fa: P.face, hp: R(P.hp), mh: P.maxHp,
       dn: P.down ? 1 : 0, dd: P.dead ? 1 : 0, dt: r1(P.downT), rp: r1(P.reviveP), bf: Object.keys(P.buffs).join(','), ho: P.hots.length ? 1 : 0, at: r1(P.atkT), aa: r1(P.atkA),
       po: P.potions, sc: P.scrolls, wd: R(P.wDur), ad: R(P.aDur), ax: R(P.ax), ay: R(P.ay), tp: P.tp || 0, ht: P.hurtT > 0 ? 1 : 0, mv: P.moving ? 1 : 0, pc: P.prof.potCap })),
-    en: G.enemies.map(e => [e.id, e.type, R(e.x), R(e.y), R(e.hp), e.maxHp, e.face, e.state, e.flash > 0 ? 1 : 0, e.elite ? 1 : 0, e.stun > 0 ? 1 : 0, R(e.r), R(e.h), e.slow > 0 ? 1 : 0, e.root > 0 ? 1 : 0, e.rage ? 1 : 0]),
+    en: G.enemies.map(e => [e.id, e.type, R(e.x), R(e.y), R(e.hp), e.maxHp, e.face, e.state, e.flash > 0 ? 1 : 0, e.elite ? 1 : 0, e.stun > 0 ? 1 : 0, R(e.r), R(e.h), e.slow > 0 ? 1 : 0, e.root > 0 ? 1 : 0, e.rage ? 1 : 0, e.atkSeq || 0, r1(e.atkW || 0)]),
     pr: G.projs.map(p => [p.id, p.kind, R(p.x), R(p.y), R(p.vx), R(p.vy), p.team === 'p' ? 1 : 0, p.col || '']),
     dr: G.drops.map(d => [d.id, d.kind, R(d.x), R(d.y), R(d.z || 0), d.open ? 1 : 0, d.v || 0]),
     zn: G.zones.map(z => [z.id, z.kind, R(z.x), R(z.y), R(z.r || 0), r1(z.t), r1(z.max), z.col || '', r1(z.a || 0), R(z.len || 0), R(z.w || 0), R(z.inner || 0)]),
@@ -188,7 +188,7 @@ function applySnapshot(s) {
   const oldE = {}; for (const e of G.enemies) oldE[e.id] = e;
   G.enemies = s.en.map(a => {
     const o = oldE[a[0]] || { rx: a[2], ry: a[3], anim: Math.random() * 10 };
-    return Object.assign(o, { id: a[0], type: a[1], x: a[2], y: a[3], hp: a[4], maxHp: a[5], face: a[6], state: a[7], flash: a[8] ? 0.1 : 0, elite: !!a[9], stun: a[10], r: a[11], h: a[12], slow: a[13], root: a[14], rage: !!a[15],
+    return Object.assign(o, { id: a[0], type: a[1], x: a[2], y: a[3], hp: a[4], maxHp: a[5], face: a[6], state: a[7], flash: a[8] ? 0.1 : 0, elite: !!a[9], stun: a[10], r: a[11], h: a[12], slow: a[13], root: a[14], rage: !!a[15], atkSeq: a[16], atkW: a[17],
       boss: !!BOSSES.find(b => b.id === a[1]), def: ENEMIES[a[1]] || BOSSES.find(b => b.id === a[1]) });
   });
   const oldPr = {}; for (const p of G.projs) oldPr[p.id] = p;

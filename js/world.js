@@ -2,8 +2,12 @@
 'use strict';
 
 // Kachelarten: 0 Boden, 1 Wand, 2 Hindernis (Lager)
-function tileAt(map, tx, ty) { if (tx < 0 || ty < 0 || tx >= map.W || ty >= map.H) return 1; return map.tiles[ty * map.W + tx]; }
-function solidAt(map, x, y) { return tileAt(map, Math.floor(x / T), Math.floor(y / T)) !== 0; }
+function tileAt(map, tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= map.W || ty >= map.H) return 1;
+  if (map.rects) return pointSolid(map, (tx + 0.5) * T, (ty + 0.5) * T) ? 1 : 0;
+  return map.tiles[ty * map.W + tx];
+}
+function solidAt(map, x, y) { return map.rects ? pointSolid(map, x, y) : tileAt(map, Math.floor(x / T), Math.floor(y / T)) !== 0; }
 function boxHits(map, x, y, r) {
   const hw = r * 0.85, hh = r * 0.5;
   return solidAt(map, x - hw, y - hh) || solidAt(map, x + hw, y - hh) || solidAt(map, x - hw, y + hh) || solidAt(map, x + hw, y + hh);
@@ -199,52 +203,54 @@ function renderMapCanvas(map) {
   map.canvas = c;
 }
 
-// ---------------- Lager ----------------
+// ---------------- Lager (Waldlager-Bild als Boden) ----------------
+// Alle Maße unten sind Pixel im Originalbild (1672 x 941) und werden auf die Welt umgerechnet.
+const CAMP_IMG_W = 1672, CAMP_K = 1024 / 1672;
+const CAMP_SOLIDS = [
+  // Rand: Bäume, Felsen, Büsche
+  [0, 0, 770, 205], [935, 0, 1672, 205], [770, 0, 935, 150], [230, 150, 430, 250], [100, 190, 260, 300],
+  [1100, 150, 1330, 235], [1480, 0, 1672, 330], [0, 0, 130, 941], [0, 280, 165, 941], [0, 800, 540, 941],
+  [1150, 830, 1672, 941], [1380, 700, 1672, 941], [1590, 330, 1672, 941], [0, 915, 1672, 941],
+  // Übungsplatz links
+  [140, 290, 350, 470], [340, 365, 400, 440], [110, 410, 165, 495], [232, 450, 340, 500], [165, 590, 230, 640], [95, 545, 170, 590], [300, 705, 375, 750],
+  // Zelt, Tisch, Hocker, Stein rechts
+  [1245, 245, 1595, 455], [1385, 440, 1605, 545], [1415, 525, 1475, 578], [1515, 520, 1570, 572], [1180, 615, 1280, 672],
+];
+function pointSolid(map, x, y) {
+  if (x < 0 || y < 0 || x >= map.W * T || y >= map.H * T) return true;
+  for (const r of map.rects) if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return true;
+  return false;
+}
 function buildCamp() {
-  const W = 46, H = 32;
-  const tiles = new Uint8Array(W * H);
-  const map = { kind: 'camp', W, H, tiles, objects: [], npcs: [], torches: [], decor: [], seed: 1, floor: 0, tint: 'gruft' };
-  const rng = makeRng(4242);
-  const solidRect = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (i >= 0 && j >= 0 && i < W && j < H) tiles[j * W + i] = 2; };
-  // Rand aus Bäumen
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 3 || y < 3 || x >= W - 3 || y >= H - 2) tiles[y * W + x] = 2;
-  const obj = (spr, x, y, solid) => { map.objects.push({ spr, x, y }); if (solid) solidRect(solid[0], solid[1], solid[2], solid[3]); };
-  // Portal-Bogen oben in der Mitte
-  map.portal = { x: 23 * T, y: 6.4 * T, r: 40 };
-  obj('bogen', 23 * T, 7 * T, null); solidRect(21, 4, 1, 3); solidRect(25, 4, 1, 3); solidRect(21, 3, 5, 2);
-  // Schmiede links
-  obj('esse', 8 * T, 12 * T, [7, 11, 2, 1]); obj('amboss', 11 * T, 13 * T, [10, 12, 2, 1]);
-  map.npcs.push({ id: 'schmied', name: 'Schmied Borin', spr: 'schmied', x: 12.5 * T, y: 14.6 * T });
-  // Händlerin rechts
-  obj('stand', 35 * T, 13 * T, [34, 12, 2, 1]);
-  map.npcs.push({ id: 'haendlerin', name: 'Händlerin Mira', spr: 'haendlerin', x: 35 * T, y: 14.6 * T });
-  // Lehrmeister und Zelte
-  obj('zelt', 16 * T, 21 * T, [15, 20, 3, 1]); obj('zelt2', 31 * T, 21 * T, [30, 20, 2, 1]); obj('zelt2', 40 * T, 7 * T, [39, 6, 2, 1]);
-  map.npcs.push({ id: 'lehrmeister', name: 'Lehrmeister Eldric', spr: 'lehrmeister', x: 19 * T, y: 21.4 * T });
-  // Heldenstatue (Klasse wechseln)
-  obj('statue', 28 * T, 22.6 * T, [27, 22, 2, 1]);
-  map.npcs.push({ id: 'statue', name: 'Heldenstatue', spr: null, x: 28 * T, y: 23.4 * T });
-  // Lagerfeuer
-  map.fire = { x: 23 * T, y: 15 * T };
-  obj('lagerfeuer', 23 * T, 15.2 * T, [22, 14, 2, 1]);
-  map.torches.push({ x: 23 * T, y: 14.6 * T, big: true });
-  // Übungspuppen links unten
-  map.dummies = [{ x: 7 * T, y: 23 * T }, { x: 10 * T, y: 25 * T }, { x: 7 * T, y: 26.5 * T }];
-  // Bäume am Rand
-  for (let x = 0; x < W; x += 1.3) { obj('tanne' + (rng() < 0.5 ? 0 : 1), x * T + rng.range(-8, 8), rng.range(1.6, 2.8) * T, null); obj('tanne' + (rng() < 0.5 ? 0 : 1), x * T + rng.range(-8, 8), (H - rng.range(0.2, 1.2)) * T, null); }
-  for (let y = 3; y < H - 1; y += 1.4) { obj('tanne' + (rng() < 0.5 ? 0 : 1), rng.range(0.6, 2.6) * T, y * T, null); obj('tanne' + (rng() < 0.5 ? 0 : 1), (W - rng.range(0.6, 2.6)) * T, y * T, null); }
-  [[5, 5], [42, 18], [38, 27], [4, 17], [14, 6], [32, 5]].forEach(([x, y], i) => { obj('fels', x * T, y * T, [x, y - 1, 1, 1]); map.objects[map.objects.length - 1].v = i % 2; });
-  for (let i = 0; i < 14; i++) { const x = rng.int(5, 40), y = rng.int(5, 28); if (tiles[y * W + x] === 0) map.objects.push({ spr: 'busch', x: x * T, y: y * T + 10, low: true }); }
-  map.start = { x: 23 * T, y: 26 * T };
+  const W = 32, H = 18;
+  const k = CAMP_K, P = (x, y) => ({ x: x * k, y: y * k });
+  const map = { kind: 'camp', W, H, tiles: new Uint8Array(W * H), objects: [], npcs: [], torches: [], decor: [], seed: 1, floor: 0, tint: 'gruft', bg: IMG_LAGER.waldlager };
+  map.rects = CAMP_SOLIDS.map(r => [r[0] * k, r[1] * k, r[2] * k, r[3] * k]);
+  const solid = (x1, y1, x2, y2) => map.rects.push([x1 * k, y1 * k, x2 * k, y2 * k]);
+  const obj = (img, x, y, h, o = {}) => map.objects.push(Object.assign({ img, x: x * k, y: y * k, h }, o));
+  const npc = (id, name, x, y, o = {}) => map.npcs.push(Object.assign({ id, name, x: x * k, y: y * k }, o));
+  // Portal oben (im Bild), Treppe davor ist der Ausgang
+  map.portal = Object.assign(P(852, 190), { r: 34 });
+  map.portalGlow = P(852, 110);
+  // Lehrmeister Eldric vor seinem Zelt mit Büchertisch
+  npc('lehrmeister', 'Lehrmeister Eldric', 1330, 575, { img: 'eldric', h: 50 });
+  // Händlerin mit Zelt (Zelt-Bild), auf der Wiese rechts der Mitte
+  obj('zelt', 1110, 560, 78); solid(1040, 470, 1180, 560);
+  npc('haendlerin', 'Händlerin Mira', 1050, 610, { spr: 'haendlerin' });
+  // Schmied mit Esse und Amboss links unten
+  map.objects.push({ spr: 'esse', x: 560 * k, y: 700 * k }, { spr: 'amboss', x: 650 * k, y: 715 * k });
+  solid(520, 650, 600, 700); solid(625, 690, 680, 715);
+  npc('schmied', 'Schmied Borin', 610, 770, { spr: 'schmied' });
+  // Heldenstatue rechts vom Weg
+  map.objects.push({ spr: 'statue', x: 1010 * k, y: 330 * k }); solid(975, 300, 1045, 330);
+  npc('statue', 'Heldenstatue', 1010, 360, {});
+  // Übungspuppen: stehen schon im Bild, hier nur zum Draufhauen
+  map.dummies = [P(452, 525), P(292, 625)];
+  // Bäume und Büsche aus den Lager-Bildern als Vordergrund am unteren Rand
+  obj('tanne', 70, 985, 120); obj('eiche', 1580, 990, 120); obj('beerenbusch', 1040, 955, 34); obj('beerenbusch', 590, 950, 30); obj('tanne', 1660, 760, 110);
+  // Licht: Laterne am Zelt, Portal
+  map.torches.push(Object.assign(P(1478, 300), { lantern: true }));
+  map.start = P(790, 870);
   map.explored = new Uint8Array(W * H).fill(1);
-
-  // Boden vorzeichnen: Gras + Weg
-  const c = makeCanvas(W * T, H * T), g = c.getContext('2d');
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) g.drawImage(TILES.gras[(rng() * 3) | 0], x * T, y * T);
-  const path = (x1, y1, x2, y2) => { const n = Math.ceil(dist(x1, y1, x2, y2) * 2); for (let i = 0; i <= n; i++) { const t = i / n; g.drawImage(TILES.weg[i % 2], Math.round(lerp(x1, x2, t) * T - 16), Math.round(lerp(y1, y2, t) * T - 16)); } };
-  path(23, 28, 23, 7); path(12, 15, 34, 15); path(23, 20, 28, 23); path(23, 20, 18, 21.5); path(12, 15, 9, 23);
-  g.fillStyle = 'rgba(30,15,25,0.25)'; g.beginPath(); g.ellipse(23 * T, 15 * T, 70, 34, 0, 0, 7); g.fill();
-  for (let i = 0; i < 90; i++) { const s = rng.pick(SPR.blume); g.drawImage(s, rng.int(4, W - 4) * T + rng.int(0, 30), rng.int(4, H - 3) * T + rng.int(0, 30)); }
-  map.canvas = c;
   return map;
 }

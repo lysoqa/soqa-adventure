@@ -33,7 +33,8 @@ function populateFloor(map) {
     return;
   }
   const weights = { schleim: 3, fledermaus: 2, skelett: 3, knochenschuetze: 2, pilzling: 2, grobian: 1, kultist: 1.5, irrlicht: 1.5,
-    kristallfledermaus: 2, spukglocke: 1.5, buchmimik: 2, frostwidder: 1.2, waldstumpf: 2, sumpfkroete: 2, kannenkrabbe: 1.2, gewitterqualle: 1.5, glutsalamander: 2.5, sandwirbler: 2 };
+    kristallfledermaus: 2, spukglocke: 1.5, buchmimik: 2, frostwidder: 1.2, waldstumpf: 2, sumpfkroete: 2, kannenkrabbe: 1.2, gewitterqualle: 1.5, glutsalamander: 2.5, sandwirbler: 2,
+    zombie: 3, hornskarabaeus: 1, laternengeist: 1.5, pilzfechter: 2.5, schneegreif: 1.2 };
   const pickType = (list) => { let tot = 0; list.forEach(t => tot += weights[t]); let r = Math.random() * tot; for (const t of list) { r -= weights[t]; if (r <= 0) return t; } return list[0]; };
   const freeTile = (r) => {
     for (let k = 0; k < 20; k++) {
@@ -80,9 +81,10 @@ function eShoot(e, a, kind, dmg, spd, o = {}) {
   G.projs.push(Object.assign({ id: nid(), kind, team: 'e', x: e.x + Math.cos(a) * e.r, y: e.y - e.h * 0.5, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, dmg, life: 2.4, r: 5, src: e.def.name, hit: [] }, o));
 }
 function warn(x, y, r, t, dmg, src, o = {}) { G.zones.push(Object.assign({ id: nid(), kind: 'warn', x, y, r, t, max: t, dmg, src, team: 'e' }, o)); }
+function atkStart(e, w) { e.atkSeq = (e.atkSeq || 0) + 1; e.atkW = w || 0; }
 function touchDamage(e, t, mul = 1) {
   if (e.touchCd > 0 || !t) return;
-  if (dist(e.x, e.y, t.x, t.y) < e.r + 12) { hurtPlayer(t, e.dmg * mul, e.def.name); e.touchCd = 0.9; }
+  if (dist(e.x, e.y, t.x, t.y) < e.r + 12) { hurtPlayer(t, e.dmg * mul, e.def.name); e.touchCd = 0.9; atkStart(e, 0); }
 }
 
 function updateEnemies(dt) {
@@ -162,7 +164,7 @@ const AI = {
       return;
     }
     if (e.state === 'recover') { e.t -= dt; if (e.t <= 0) e.state = 'chase'; return; }
-    if (d < e.def.atkRange + 10 && e.atkCd <= 0) { e.state = 'windup'; e.t = e.def.windup; e.atkA = angTo(e.x, e.y, t.x, t.y); e.face = t.x > e.x ? 1 : -1; return; }
+    if (d < e.def.atkRange + 10 && e.atkCd <= 0) { e.state = 'windup'; e.t = e.def.windup; atkStart(e, e.def.windup); e.atkA = angTo(e.x, e.y, t.x, t.y); e.face = t.x > e.x ? 1 : -1; return; }
     if (d > e.def.atkRange && !e.root) { const c = chaseDir(e, t.x, t.y); enemyMove(e, c.x, c.y, e.speed, dt); }
   },
   ranged(e, t, d, dt) {
@@ -177,7 +179,7 @@ const AI = {
       return;
     }
     const los = lineOfSight(G.map, e.x, e.y - 10, t.x, t.y - 10);
-    if (los && d < e.def.range && e.atkCd <= 0) { e.state = 'windup'; e.t = e.def.windup; return; }
+    if (los && d < e.def.range && e.atkCd <= 0) { e.state = 'windup'; e.t = e.def.windup; atkStart(e, e.def.windup); return; }
     if (e.root) return;
     if (!los || d > e.def.range * 0.85) { const c = chaseDir(e, t.x, t.y); enemyMove(e, c.x, c.y, e.speed, dt); }
     else if (d < e.def.range * 0.45) { const a = angTo(t.x, t.y, e.x, e.y); enemyMove(e, Math.cos(a), Math.sin(a), e.speed * 0.8, dt); }
@@ -213,7 +215,7 @@ const AI = {
     if (e.state === 'recover') { e.t -= dt; if (e.t <= 0) e.state = 'chase'; return; }
     const los = lineOfSight(G.map, e.x, e.y - 10, t.x, t.y - 10);
     if (e.atkCd <= 0 && los && d < 230) {
-      e.state = 'windup'; e.t = e.def.windup; e.atkA = angTo(e.x, e.y, t.x, t.y); e.face = t.x > e.x ? 1 : -1;
+      e.state = 'windup'; e.t = e.def.windup; e.atkA = angTo(e.x, e.y, t.x, t.y); e.face = t.x > e.x ? 1 : -1; atkStart(e, e.def.windup);
       G.zones.push({ id: nid(), kind: 'line', x: e.x, y: e.y, a: e.atkA, len: 210, w: e.r * 2, t: e.def.windup, max: e.def.windup });
       emit({ k: 'sfx', n: 'telegraph' });
       return;
@@ -232,7 +234,7 @@ const AI = {
       return;
     }
     const los = lineOfSight(G.map, e.x, e.y - 10, t.x, t.y - 10);
-    if (los && d < e.def.range && e.atkCd <= 0) { e.state = 'windup'; e.t = e.def.windup; return; }
+    if (los && d < e.def.range && e.atkCd <= 0) { e.state = 'windup'; e.t = e.def.windup; atkStart(e, e.def.windup); return; }
     if (e.root) return;
     if (!los || d > e.def.range * 0.8) { const c = chaseDir(e, t.x, t.y); enemyMove(e, c.x, c.y, e.speed, dt); }
     else if (d < 120) { const a = angTo(t.x, t.y, e.x, e.y); enemyMove(e, Math.cos(a), Math.sin(a), e.speed, dt); }
@@ -244,7 +246,7 @@ const AI = {
     if (!e.root) enemyMove(e, c.x, c.y, e.speed, dt);
     if (e.atkCd <= 0 && d < e.def.range && lineOfSight(G.map, e.x, e.y - 10, t.x, t.y - 10)) {
       eShoot(e, angTo(e.x, e.y - 14, t.x, t.y - 18), e.def.proj || 'funke', e.dmg, e.def.projSpeed, { col: e.def.projCol || '#7ff0f0', r: 5 });
-      emit({ k: 'sfx', n: 'enemyShoot' }); e.atkCd = e.def.atkCd * rand(0.8, 1.3);
+      emit({ k: 'sfx', n: 'enemyShoot' }); e.atkCd = e.def.atkCd * rand(0.8, 1.3); atkStart(e, 0);
     }
   },
 };
@@ -304,7 +306,7 @@ const BOSS_AI = {
         const dd = difficulty(partySize(), G.floor);
         for (let i = 0; i < (e.rage ? 3 : 2); i++) {
           const p = findFloorNear(G.map, e.x + rand(-80, 80), e.y + rand(-30, 60));
-          const s = spawnEnemy(i % 2 ? 'knochenschuetze' : 'skelett', p.x, p.y, { hp: dd.hp * 0.6, dmg: dd.dmg * 0.8 }); s.state = 'chase';
+          const s = spawnEnemy(i % 2 ? 'knochenschuetze' : 'zombie', p.x, p.y, { hp: dd.hp * 0.6, dmg: dd.dmg * 0.8 }); s.state = 'chase';
           emit({ k: 'burst', x: p.x, y: p.y, c: ['#9a7cf0', '#e8e0cc'], n: 14, s: 100 });
         }
         emit({ k: 'sfx', n: 'magic' });
@@ -349,7 +351,7 @@ const BOSS_AI = {
       e.x = p.x; e.y = p.y; e.inv = 0;
       emit({ k: 'burst', x: e.x, y: e.y - 30, c: ['#2a1638', '#9a4fc0', '#ff7ae0'], n: 24, s: 140 });
       emit({ k: 'sfx', n: 'magic' });
-      if (e.rage) for (let i = 0; i < 2; i++) { const s = spawnEnemy('irrlicht', e.x + rand(-40, 40), e.y + rand(-20, 20), { hp: difficulty(partySize(), G.floor).hp * 0.6, dmg: difficulty(partySize(), G.floor).dmg }); s.state = 'chase'; }
+      if (e.rage) for (let i = 0; i < 2; i++) { const s = spawnEnemy('laternengeist', e.x + rand(-40, 40), e.y + rand(-20, 20), { hp: difficulty(partySize(), G.floor).hp * 0.6, dmg: difficulty(partySize(), G.floor).dmg }); s.state = 'chase'; }
       bossAct(e, 0.4, () => {});
     } else if (pat === 'spiral') {
       let ang = Math.random() * 6, timer = 0;

@@ -165,7 +165,8 @@ function openNpc(id) {
   dialogNpc = id; show('dialog'); Input.blocked = true; renderDialog();
 }
 function closeDialog() { show('dialog', false); Input.blocked = false; dialogNpc = null; }
-function npcPortrait(spr) {
+function npcPortrait(spr, img) {
+  if (img && IMG_LAGER[img]) { const im = IMG_LAGER[img], c = document.createElement('canvas'), sz = Math.min(im.width, im.height * 0.62); c.width = c.height = sz; const g = c.getContext('2d'); g.drawImage(im, (im.width - sz) / 2, 0, sz, sz, 0, 0, sz, sz); c.style.imageRendering = 'auto'; return c; }
   const c = document.createElement('canvas'); const s = SPR[spr];
   c.width = s.width; c.height = s.width;
   c.getContext('2d').drawImage(s, 0, 0, s.width, s.width, 0, 0, s.width, s.width);
@@ -214,7 +215,7 @@ function renderDialog() {
   el('dlgBody').innerHTML = `<div class="npcHead"><div id="npcPic"></div><div><h2 style="margin:0">${npc.name}</h2><p>„${quote}“</p></div></div>
     <div style="margin-bottom:6px">Dein Gold: <span class="gold">${SAVE.gold}</span></div>${html}
     <button class="btn wide" id="btnDlgClose" style="margin-top:10px">Schließen (Esc)</button>`;
-  el('npcPic').appendChild(npcPortrait(npc.spr));
+  el('npcPic').appendChild(npcPortrait(npc.spr, npc.img));
   el('btnDlgClose').onclick = closeDialog;
   el('dlgBody').querySelectorAll('[data-a]').forEach(b => b.onclick = () => shopAction(b.dataset.a));
 }

@@ -1,7 +1,7 @@
 // ALLE Werte des Spiels stehen hier (Balance hier anpassen)
 'use strict';
 
-const GAME_VERSION = '0.2.0';
+const GAME_VERSION = '0.3.0';
 const T = 32;                 // Größe einer Bodenkachel in Weltpixeln
 const MAX_PLAYERS = 4;
 const BOSS_EVERY = 5;         // jede 5. Ebene ist eine Bossebene
@@ -150,6 +150,12 @@ const ENEMIES = {
   gewitterqualle:{ name: 'Gewitterqualle', hp: 36, dmg: 11, speed: 80, r: 11, ai: 'wisp', gold: [3, 7], aggro: 280, fly: true, range: 210, atkCd: 1.8, projSpeed: 200, proj: 'blitz', projCol: '#ffe24a', anim: 'gewitterqualle', drawH: 34 },
   glutsalamander:{ name: 'Glutsalamander', hp: 40, dmg: 12, speed: 80, r: 11, ai: 'ranged', gold: [3, 7], aggro: 300, range: 220, atkCd: 1.8, windup: 0.45, projSpeed: 220, proj: 'feuerE', projCol: '#ff7a2a', anim: 'glutsalamander', drawH: 26, look: -1 },
   sandwirbler:{ name: 'Sandwirbler', hp: 34, dmg: 10, speed: 120, r: 11, ai: 'flyer', gold: [2, 5], aggro: 280, anim: 'sandwirbler', drawH: 34 },
+  // Gegner als Einzelbild (assets/gegner), bewegen sich durch Wippen im Code
+  zombie:     { name: 'Zombie', hp: 55, dmg: 13, speed: 62, r: 11, ai: 'melee', gold: [2, 6], aggro: 260, atkRange: 30, atkCd: 1.4, windup: 0.45, img: 'zombie', drawH: 38 },
+  hornskarabaeus: { name: 'Hornskarabäus', hp: 140, dmg: 24, speed: 58, r: 16, ai: 'charger', gold: [6, 12], aggro: 260, atkRange: 36, atkCd: 2.2, windup: 0.6, img: 'hornskarabaeus', drawH: 38, look: -1 },
+  laternengeist: { name: 'Laternengeist', hp: 30, dmg: 10, speed: 100, r: 10, ai: 'wisp', gold: [3, 6], aggro: 280, fly: true, range: 210, atkCd: 1.7, projSpeed: 170, proj: 'geistflamme', projCol: '#7cff6a', img: 'laternengeist', drawH: 36 },
+  pilzfechter: { name: 'Pilzfechter', hp: 48, dmg: 14, speed: 92, r: 11, ai: 'melee', gold: [3, 7], aggro: 260, atkRange: 34, atkCd: 1.0, windup: 0.3, img: 'pilzfechter', drawH: 36, look: -1 },
+  schneegreif: { name: 'Schneegreif', hp: 70, dmg: 15, speed: 135, r: 14, ai: 'flyer', gold: [5, 9], aggro: 300, fly: true, img: 'schneegreif', drawH: 40 },
   puppe:      { name: 'Übungspuppe', hp: 999999, dmg: 0, speed: 0, r: 12, ai: 'dummy', gold: [0, 0], aggro: 0 },
 };
 
@@ -162,9 +168,9 @@ const BOSSES = [
 
 // Gebiete je nach Tiefe
 const BIOMES = [
-  { name: 'Vergessene Gruft', floors: [1, 5], enemies: ['schleim', 'kristallfledermaus', 'skelett', 'knochenschuetze', 'spukglocke', 'buchmimik', 'frostwidder'], tint: 'gruft' },
-  { name: 'Moorhöhlen', floors: [6, 10], enemies: ['schleim', 'pilzling', 'sumpfkroete', 'waldstumpf', 'kannenkrabbe', 'gewitterqualle', 'grobian', 'knochenschuetze'], tint: 'moor' },
-  { name: 'Glutfeste', floors: [11, 99], enemies: ['glutsalamander', 'sandwirbler', 'kultist', 'grobian', 'irrlicht', 'skelett', 'knochenschuetze'], tint: 'glut' },
+  { name: 'Vergessene Gruft', floors: [1, 5], enemies: ['schleim', 'kristallfledermaus', 'zombie', 'knochenschuetze', 'spukglocke', 'buchmimik', 'frostwidder', 'schneegreif'], tint: 'gruft' },
+  { name: 'Moorhöhlen', floors: [6, 10], enemies: ['schleim', 'pilzling', 'pilzfechter', 'sumpfkroete', 'waldstumpf', 'kannenkrabbe', 'gewitterqualle', 'hornskarabaeus', 'knochenschuetze'], tint: 'moor' },
+  { name: 'Glutfeste', floors: [11, 99], enemies: ['glutsalamander', 'sandwirbler', 'kultist', 'hornskarabaeus', 'laternengeist', 'zombie', 'knochenschuetze'], tint: 'glut' },
 ];
 function biomeFor(f) { const i = Math.floor((f - 1) / 5) % 3; return BIOMES[i]; }
 
