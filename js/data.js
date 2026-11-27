@@ -1,7 +1,7 @@
 // ALLE Werte des Spiels stehen hier (Balance hier anpassen)
 'use strict';
 
-const GAME_VERSION = '0.1.0';
+const GAME_VERSION = '0.2.0';
 const T = 32;                 // Größe einer Bodenkachel in Weltpixeln
 const MAX_PLAYERS = 4;
 const BOSS_EVERY = 5;         // jede 5. Ebene ist eine Bossebene
@@ -134,11 +134,22 @@ const ENEMIES = {
   schleim:    { name: 'Schleim', hp: 34, dmg: 9, speed: 60, r: 11, ai: 'hopper', gold: [1, 4], aggro: 230 },
   fledermaus: { name: 'Fledermaus', hp: 18, dmg: 6, speed: 150, r: 9, ai: 'flyer', gold: [1, 3], aggro: 280, fly: true },
   skelett:    { name: 'Skelett', hp: 50, dmg: 12, speed: 78, r: 11, ai: 'melee', gold: [2, 5], aggro: 260, atkRange: 28, atkCd: 1.3, windup: 0.4 },
-  knochenschuetze: { name: 'Knochenschütze', hp: 36, dmg: 10, speed: 66, r: 11, ai: 'ranged', gold: [2, 6], aggro: 300, range: 230, atkCd: 2.0, windup: 0.55, projSpeed: 210 },
+  knochenschuetze: { name: 'Skelettbogenschütze', hp: 36, dmg: 10, speed: 66, r: 11, ai: 'ranged', gold: [2, 6], aggro: 300, range: 230, atkCd: 2.0, windup: 0.55, projSpeed: 210, anim: 'skelettbogenschuetze', drawH: 36, look: -1 },
   pilzling:   { name: 'Pilzling', hp: 42, dmg: 22, speed: 70, r: 11, ai: 'bomber', gold: [2, 5], aggro: 240, fuse: 0.9, blast: 56 },
   grobian:    { name: 'Grobian', hp: 150, dmg: 24, speed: 56, r: 17, ai: 'charger', gold: [6, 12], aggro: 260, atkRange: 36, atkCd: 2.2, windup: 0.6 },
   kultist:    { name: 'Schattenkultist', hp: 46, dmg: 16, speed: 64, r: 11, ai: 'caster', gold: [4, 8], aggro: 300, range: 260, atkCd: 3.0, windup: 0.8 },
   irrlicht:   { name: 'Irrlicht', hp: 26, dmg: 8, speed: 110, r: 9, ai: 'wisp', gold: [2, 5], aggro: 280, fly: true, range: 200, atkCd: 1.6, projSpeed: 170 },
+  // Gegner mit gezeichneten Animationen (assets/anim). drawH = Höhe im Spiel, look = -1: Bild schaut nach links
+  kristallfledermaus: { name: 'Kristallfledermaus', hp: 22, dmg: 7, speed: 150, r: 10, ai: 'flyer', gold: [1, 4], aggro: 280, fly: true, anim: 'kristallfledermaus', drawH: 26 },
+  spukglocke: { name: 'Spukglocke', hp: 46, dmg: 15, speed: 60, r: 11, ai: 'caster', gold: [4, 8], aggro: 300, range: 260, atkCd: 3.0, windup: 0.8, fly: true, anim: 'spukglocke', drawH: 34, look: -1 },
+  buchmimik:  { name: 'Buchmimik', hp: 38, dmg: 11, speed: 105, r: 11, ai: 'flyer', gold: [3, 7], aggro: 260, fly: true, anim: 'buchmimik', drawH: 26 },
+  frostwidder:{ name: 'Frostwidder', hp: 85, dmg: 18, speed: 64, r: 14, ai: 'charger', gold: [5, 9], aggro: 250, atkRange: 32, atkCd: 2.2, windup: 0.6, anim: 'frostwidder', drawH: 34, look: -1 },
+  waldstumpf: { name: 'Waldstumpf', hp: 75, dmg: 14, speed: 56, r: 12, ai: 'melee', gold: [3, 7], aggro: 240, atkRange: 30, atkCd: 1.5, windup: 0.5, anim: 'waldstumpf', drawH: 38 },
+  sumpfkroete:{ name: 'Sumpfkröte', hp: 62, dmg: 12, speed: 55, r: 14, ai: 'hopper', gold: [3, 6], aggro: 230, anim: 'sumpfkroete', drawH: 34, look: -1 },
+  kannenkrabbe:{ name: 'Kannenkrabbe', hp: 90, dmg: 18, speed: 62, r: 14, ai: 'charger', gold: [5, 9], aggro: 250, atkRange: 32, atkCd: 2.4, windup: 0.6, anim: 'kannenkrabbe', drawH: 32, look: -1 },
+  gewitterqualle:{ name: 'Gewitterqualle', hp: 36, dmg: 11, speed: 80, r: 11, ai: 'wisp', gold: [3, 7], aggro: 280, fly: true, range: 210, atkCd: 1.8, projSpeed: 200, proj: 'blitz', projCol: '#ffe24a', anim: 'gewitterqualle', drawH: 34 },
+  glutsalamander:{ name: 'Glutsalamander', hp: 40, dmg: 12, speed: 80, r: 11, ai: 'ranged', gold: [3, 7], aggro: 300, range: 220, atkCd: 1.8, windup: 0.45, projSpeed: 220, proj: 'feuerE', projCol: '#ff7a2a', anim: 'glutsalamander', drawH: 26, look: -1 },
+  sandwirbler:{ name: 'Sandwirbler', hp: 34, dmg: 10, speed: 120, r: 11, ai: 'flyer', gold: [2, 5], aggro: 280, anim: 'sandwirbler', drawH: 34 },
   puppe:      { name: 'Übungspuppe', hp: 999999, dmg: 0, speed: 0, r: 12, ai: 'dummy', gold: [0, 0], aggro: 0 },
 };
 
@@ -151,9 +162,9 @@ const BOSSES = [
 
 // Gebiete je nach Tiefe
 const BIOMES = [
-  { name: 'Vergessene Gruft', floors: [1, 5], enemies: ['schleim', 'fledermaus', 'skelett', 'knochenschuetze'], tint: 'gruft' },
-  { name: 'Moorhöhlen', floors: [6, 10], enemies: ['schleim', 'pilzling', 'fledermaus', 'grobian', 'knochenschuetze', 'irrlicht'], tint: 'moor' },
-  { name: 'Glutfeste', floors: [11, 99], enemies: ['skelett', 'kultist', 'grobian', 'irrlicht', 'pilzling', 'knochenschuetze'], tint: 'glut' },
+  { name: 'Vergessene Gruft', floors: [1, 5], enemies: ['schleim', 'kristallfledermaus', 'skelett', 'knochenschuetze', 'spukglocke', 'buchmimik', 'frostwidder'], tint: 'gruft' },
+  { name: 'Moorhöhlen', floors: [6, 10], enemies: ['schleim', 'pilzling', 'sumpfkroete', 'waldstumpf', 'kannenkrabbe', 'gewitterqualle', 'grobian', 'knochenschuetze'], tint: 'moor' },
+  { name: 'Glutfeste', floors: [11, 99], enemies: ['glutsalamander', 'sandwirbler', 'kultist', 'grobian', 'irrlicht', 'skelett', 'knochenschuetze'], tint: 'glut' },
 ];
 function biomeFor(f) { const i = Math.floor((f - 1) / 5) % 3; return BIOMES[i]; }
 

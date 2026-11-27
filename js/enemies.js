@@ -7,7 +7,7 @@ const ENEMY_H = { schleim: 20, fledermaus: 16, skelett: 30, knochenschuetze: 30,
 function spawnEnemy(type, x, y, d, elite) {
   const D = ENEMIES[type];
   const e = {
-    id: nid(), type, x, y, r: D.r, h: ENEMY_H[type] || 24, face: Math.random() < 0.5 ? -1 : 1,
+    id: nid(), type, x, y, r: D.r, h: D.drawH || ENEMY_H[type] || 24, face: Math.random() < 0.5 ? -1 : 1,
     hp: 1, maxHp: 1, dmg: D.dmg * d.dmg, speed: D.speed, state: type === 'puppe' ? 'idle' : 'idle', t: 0, atkCd: rand(0.5, 1.5),
     flash: 0, stun: 0, slow: 0, root: 0, kbx: 0, kby: 0, taunt: null, anim: Math.random() * 10, touchCd: 0, elite: !!elite, def: D,
     heavy: type === 'grobian', fly: !!D.fly, vuln: 1,
@@ -32,7 +32,8 @@ function populateFloor(map) {
     G.enemies.push(e); G.bossId = e.id;
     return;
   }
-  const weights = { schleim: 3, fledermaus: 2, skelett: 3, knochenschuetze: 2, pilzling: 2, grobian: 1, kultist: 1.5, irrlicht: 1.5 };
+  const weights = { schleim: 3, fledermaus: 2, skelett: 3, knochenschuetze: 2, pilzling: 2, grobian: 1, kultist: 1.5, irrlicht: 1.5,
+    kristallfledermaus: 2, spukglocke: 1.5, buchmimik: 2, frostwidder: 1.2, waldstumpf: 2, sumpfkroete: 2, kannenkrabbe: 1.2, gewitterqualle: 1.5, glutsalamander: 2.5, sandwirbler: 2 };
   const pickType = (list) => { let tot = 0; list.forEach(t => tot += weights[t]); let r = Math.random() * tot; for (const t of list) { r -= weights[t]; if (r <= 0) return t; } return list[0]; };
   const freeTile = (r) => {
     for (let k = 0; k < 20; k++) {
@@ -169,7 +170,7 @@ const AI = {
       e.t -= dt; e.face = t.x > e.x ? 1 : -1;
       if (e.t <= 0) {
         const lead = 0.15, a = angTo(e.x, e.y - e.h * 0.5, t.x, t.y - 18);
-        eShoot(e, a, 'pfeilE', e.dmg, e.def.projSpeed, { col: '#e8e0cc' });
+        eShoot(e, a, e.def.proj || 'pfeilE', e.dmg, e.def.projSpeed, { col: e.def.projCol || '#e8e0cc' });
         emit({ k: 'sfx', n: 'enemyShoot' });
         e.state = 'chase'; e.atkCd = e.def.atkCd * rand(0.8, 1.2);
       }
@@ -242,7 +243,7 @@ const AI = {
     const c = d > 260 ? chaseDir(e, t.x, t.y) : { x: Math.cos(angTo(e.x, e.y, tx, ty)), y: Math.sin(angTo(e.x, e.y, tx, ty)) };
     if (!e.root) enemyMove(e, c.x, c.y, e.speed, dt);
     if (e.atkCd <= 0 && d < e.def.range && lineOfSight(G.map, e.x, e.y - 10, t.x, t.y - 10)) {
-      eShoot(e, angTo(e.x, e.y - 14, t.x, t.y - 18), 'funke', e.dmg, e.def.projSpeed, { col: '#7ff0f0', r: 5 });
+      eShoot(e, angTo(e.x, e.y - 14, t.x, t.y - 18), e.def.proj || 'funke', e.dmg, e.def.projSpeed, { col: e.def.projCol || '#7ff0f0', r: 5 });
       emit({ k: 'sfx', n: 'enemyShoot' }); e.atkCd = e.def.atkCd * rand(0.8, 1.3);
     }
   },

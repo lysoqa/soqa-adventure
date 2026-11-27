@@ -108,8 +108,10 @@ function drawHero(P, x, y, now) {
     }
     return;
   }
+  const A = ANIM[name];
   let bob = 0, sq = 1, lean = 0;
-  if (moving) { bob = Math.abs(Math.sin(t * 11)) * 2.2; lean = Math.sin(t * 11) * 0.05; }
+  if (A) { /* Bewegung kommt aus der Animation */ }
+  else if (moving) { bob = Math.abs(Math.sin(t * 11)) * 2.2; lean = Math.sin(t * 11) * 0.05; }
   else sq = 1 + Math.sin(now * 2.4) * 0.012;
   let lx = 0, ly = 0;
   if (atkT > 0) { const k = Math.sin((atkT / 0.22) * Math.PI); lx = Math.cos(atkA) * k * 5; ly = Math.sin(atkA) * k * 3; lean += face * k * 0.08; }
@@ -117,8 +119,18 @@ function drawHero(P, x, y, now) {
   ctx.translate(Math.round(x + lx), Math.round(y + ly - bob - z));
   ctx.rotate(lean);
   ctx.scale(face, sq);
-  ctx.drawImage(img, -w / 2, -h, w, h);
-  if (P.hurtT > 0) { ctx.globalAlpha = 0.7; ctx.drawImage(IMG_FLASH[name], -w / 2, -h, w, h); ctx.globalAlpha = 1; }
+  if (A) {
+    // gleiche Größe wie das Originalbild, Bilder pro Sekunde: Laufen 12, Stehen 7
+    const fr = moving ? Math.floor(t * 12) : Math.floor(now * 7 + (P.id.length * 3));
+    const row = moving ? 'walk' : 'idle';
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    drawAnimFrame(ctx, A, row, fr, h * 0.97);
+    if (P.hurtT > 0) { ctx.globalAlpha = 0.7; drawAnimFrame(ctx, A, row, fr, h * 0.97, 'flash'); ctx.globalAlpha = 1; }
+    ctx.imageSmoothingEnabled = false;
+  } else {
+    ctx.drawImage(img, -w / 2, -h, w, h);
+    if (P.hurtT > 0) { ctx.globalAlpha = 0.7; ctx.drawImage(IMG_FLASH[name], -w / 2, -h, w, h); ctx.globalAlpha = 1; }
+  }
   ctx.restore();
   if (B.segen) { ctx.strokeStyle = 'rgba(240,181,74,0.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y - h / 2, w * 0.45, h * 0.6, 0, 0, 7); ctx.stroke(); }
   if (B.fell) { ctx.strokeStyle = 'rgba(192,138,90,0.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y - h / 2, w * 0.5, h * 0.6, 0, 0, 7); ctx.stroke(); }
@@ -134,7 +146,38 @@ function drawHero(P, x, y, now) {
 }
 
 // ---------------- Gegner ----------------
+const WALK_STATES = ['chase', 'hop', 'charge', 'retreat'];
+function drawAnimEnemy(e, x, y, now, A) {
+  const D = e.def || ENEMIES[e.type] || {};
+  const h = (D.drawH || 30) * (e.elite ? 1.25 : 1);
+  const w = A.w * h / A.h;
+  const fly = D.fly ? 8 + Math.sin(e.anim * 4) * 3 : 0;
+  shadow(x, y, Math.min(w, h) * 0.38, 0.4);
+  if (e.elite) { ctx.fillStyle = 'rgba(240,181,74,0.25)'; ctx.beginPath(); ctx.ellipse(x, y, w * 0.5, w * 0.18, 0, 0, 7); ctx.fill(); }
+  let row = WALK_STATES.includes(e.state) ? 'walk' : 'idle', fr;
+  if (e._ls !== e.state) { e._ls = e.state; e._st = now; }
+  if (e.state === 'windup' && A.rows.includes('shoot')) { row = 'shoot'; fr = Math.min(4, Math.floor((now - e._st) / (D.windup || 0.5) * 5)); }
+  else fr = Math.floor(e.anim * (row === 'walk' ? 11 : 7) + e.id);
+  let shake = 0, sc = 1;
+  if (e.state === 'windup' || e.state === 'fuse') shake = Math.sin(now * 60) * 1.2;
+  if (e.state === 'sleep') sc = 0.97 + Math.sin(now * 1.5) * 0.02;
+  ctx.save();
+  ctx.translate(Math.round(x + shake), Math.round(y - fly));
+  ctx.scale(e.face * (D.look || 1), sc);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  if (e.slow) ctx.filter = 'hue-rotate(160deg) saturate(0.7) brightness(1.2)';
+  drawAnimFrame(ctx, A, row, fr, h);
+  ctx.filter = 'none';
+  if (e.flash > 0) { ctx.globalAlpha = 0.85; drawAnimFrame(ctx, A, row, fr, h, 'flash'); }
+  else if ((e.state === 'windup' || e.state === 'fuse') && Math.floor(now * 12) % 2) { ctx.globalAlpha = 0.45; drawAnimFrame(ctx, A, row, fr, h, 'red'); }
+  ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
+  ctx.restore();
+  return { h, fly };
+}
 function drawEnemy(e, x, y, now) {
+  const D0 = e.def || ENEMIES[e.type];
+  const A0 = D0 && D0.anim && ANIM[D0.anim];
+  if (A0) { const r = drawAnimEnemy(e, x, y, now, A0); enemyExtras(e, x, y, now, r.h, r.fly); return; }
   const fr = enemyFrames(e);
   let spr;
   if (fr) {
@@ -167,6 +210,9 @@ function drawEnemy(e, x, y, now) {
     ctx.globalAlpha = 1;
   }
   ctx.restore();
+  enemyExtras(e, x, y, now, h, fly);
+}
+function enemyExtras(e, x, y, now, h, fly) {
   if (e.root) { ctx.strokeStyle = '#5a8a2e'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + (i - 1) * 6, y - 2, 6, Math.PI, 0); ctx.stroke(); } }
   if (e.stun) for (let i = 0; i < 3; i++) { const a = now * 5 + i * 2.1; ctx.fillStyle = '#ffe08a'; ctx.fillRect(Math.round(x + Math.cos(a) * 10 - 1.5), Math.round(y - h - fly - 4 + Math.sin(a) * 3), 3, 3); }
   if (e.state === 'windup' && !e.boss) LABELS.push({ x, y: y - h - fly - 8, t: '!', c: '#ff5a4a', s: 16 });

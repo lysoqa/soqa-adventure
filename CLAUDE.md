@@ -17,7 +17,9 @@ Der Nutzer vibecodet, spricht Deutsch und ist kein Profi. Kurz und verständlich
 
 ## Technik
 - Welt in Weltpixeln, Kachel `T = 32`, Kamera zeigt `VIEW_H = 310` Weltpixel in der Höhe (`core.js`).
-- Heldenbilder sind die verkleinerten Originale (Skript-Maßstab 0.16, alle gleich, damit Größenverhältnisse stimmen). Alles andere (Gegner, Bosse, NPCs, Kacheln, Symbole) ist im Code gezeichnete Pixel-Art (`art.js`, `pixelSprite` mit dunklem Umriss).
+- Heldenbilder (`assets/*.png`) sind die verkleinerten Originale (Skript-Maßstab 0.16), genutzt für Klassenwahl-Karten, Porträts und als Größenmaß.
+- **Animationen** (ab 0.2.0, vom Nutzer per ChatGPT erstellt): `assets/anim/<name>.png` mit Zeilen idle / walk (/ shoot), je 8 Bilder; Größen in `js/animdata.js`. Erzeugt mit `tools/prep-anim.ps1` aus Blättern 1024x128 (füllt KI-Lücken-Zeilen, schneidet zu). Helden werden so groß wie ihr Originalbild gezeichnet; Gegner mit `anim`, `drawH` (Höhe) und `look: -1` (Bild schaut nach links) in `ENEMIES`.
+- Ohne Animation (Schleim, Skelett, Pilzling, Grobian, Kultist, Irrlicht, Bosse, NPCs, Kacheln, Symbole): im Code gezeichnete Pixel-Art (`art.js`, `pixelSprite`).
 - Netz: Der **Host rechnet die Welt** (`sim.js`, `enemies.js`), schickt 20x/s einen Zustand (`packSnapshot`). Jeder Spieler bewegt seine **eigene Figur selbst** (`ME` in `main.js`) und schickt Position + Fähigkeiten. `tp`-Zähler: Host erhöht ihn beim Versetzen (neue Ebene), dann übernimmt der Spieler die Host-Position.
 - Solo = Host ohne Mitspieler (gleicher Code).
 - Hintergrund-Takt (Worker in `main.js`): Wenn die Bildschleife steht (Fenster minimiert), läuft die Logik weiter, damit Mitspieler nicht einfrieren.

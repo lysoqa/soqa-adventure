@@ -9,7 +9,8 @@ const SPR = {};          // erzeugte Sprites
 function loadImages(done) {
   const names = ['krieger', 'kriegerin', 'schuetze', 'schuetzin', 'magier', 'magierin', 'heilpriester', 'heilpriesterin',
     'paladin', 'paladinin', 'druide', 'druidin', 'druidenbaer', 'druidenbaerin', 'druidenwolf', 'druidenwoelfin'];
-  let left = names.length;
+  const animNames = typeof ANIM_META !== 'undefined' ? Object.keys(ANIM_META) : [];
+  let left = names.length + animNames.length;
   names.forEach(n => {
     const im = new Image();
     im.onload = () => {
@@ -20,6 +21,26 @@ function loadImages(done) {
     im.onerror = () => { console.warn('Bild fehlt', n); if (--left === 0) done(); };
     im.src = 'assets/' + n + '.png';
   });
+  // Animations-Blätter (Zeilen: idle, walk, evtl. shoot; je 8 Bilder)
+  animNames.forEach(n => {
+    const im = new Image();
+    im.onload = () => {
+      const m = ANIM_META[n];
+      ANIM[n] = { img: im, flash: tintCopy(im, '#ffffff'), red: tintCopy(im, '#ff4a3a'), w: m.w, h: m.h, frames: m.frames, rows: m.rows };
+      if (--left === 0) done();
+    };
+    im.onerror = () => { console.warn('Animation fehlt', n); if (--left === 0) done(); };
+    im.src = 'assets/anim/' + n + '.png';
+  });
+}
+const ANIM = {};
+// Ein Bild aus einem Animations-Blatt zeichnen (Füße unten in der Mitte bei 0,0)
+function drawAnimFrame(g, A, row, frame, h, variant) {
+  let r = A.rows.indexOf(row); if (r < 0) r = 0;
+  const f = ((frame % A.frames) + A.frames) % A.frames;
+  const s = h / A.h, w = A.w * s;
+  const src = variant === 'flash' ? A.flash : variant === 'red' ? A.red : A.img;
+  g.drawImage(src, f * A.w, r * A.h, A.w, A.h, -w / 2, -h, w, h);
 }
 function tintCopy(src, color) {
   const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;

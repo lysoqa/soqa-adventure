@@ -86,8 +86,8 @@ function renderClassSelect() {
   }
   const C = CLASSES[classSel.cls], g = classSel.gender;
   el('gM').classList.toggle('on', g === 0); el('gF').classList.toggle('on', g === 1);
-  let hero = `<img src="assets/${C.img[g]}.png">`;
-  if (C.forms) hero += `<img class="form" src="assets/${C.forms.baer.img[g]}.png"><img class="form" src="assets/${C.forms.wolf.img[g]}.png">`;
+  let hero = animHtml(C.img[g], 1.7);
+  if (C.forms) hero += animHtml(C.forms.baer.img[g], 1.1) + animHtml(C.forms.wolf.img[g], 1.1);
   el('ciHero').innerHTML = hero;
   el('ciName').textContent = C.name[g];
   el('ciRole').textContent = C.role;
@@ -98,6 +98,13 @@ function renderClassSelect() {
     el('ciSkills').innerHTML = `<div>Wechselt mit <b>1 / 2 / 3</b> zwischen Mensch, ${g ? 'Bärin' : 'Bär'} und ${g ? 'Wölfin' : 'Wolf'}.</div>` +
       kitLines(C.forms.mensch.kit, 'Menschengestalt (heilt etwas)') + kitLines(C.forms.baer.kit, (g ? 'Bärin' : 'Bär') + ' (zäh, hält Gegner fest)') + kitLines(C.forms.wolf.kit, (g ? 'Wölfin' : 'Wolf') + ' (schnell, viel Schaden)');
   } else el('ciSkills').innerHTML = kitLines(C.kit);
+}
+// Figur in der Klassenwahl animiert anzeigen (Steh-Animation), sonst das normale Bild
+function animHtml(name, scale) {
+  const A = ANIM_META[name];
+  if (!A) return `<img src="assets/${name}.png">`;
+  const w = Math.round(A.w * scale), h = Math.round(A.h * scale);
+  return `<div class="anim" style="width:${w}px;height:${h}px;--fw:${w}px;background-image:url(assets/anim/${name}.png);background-size:${w * A.frames}px ${h * A.rows.length}px;animation-duration:${1.1 + Math.random() * 0.3}s"></div>`;
 }
 function pickClass() {
   SAVE.cls = classSel.cls; SAVE.gender = classSel.gender; writeSave();
